@@ -130,11 +130,16 @@
        oleh JavaScript setelah data diambil dari Supabase.
        ========================================================== -->
   <div class="wadah">
-    <header>
-      <h1>Biodata Siswa</h1>
-      <p>Cari siswa berdasarkan nama atau NIS.</p>
-    </header>
+<header class="kepala">
+  <div>
+    <h1>Biodata Siswa</h1>
+    <p>Cari siswa berdasarkan nama atau NIS.</p>
+  </div>
 
+  <button class="btn-tambah" onclick="bukaForm()">
+    + Tambah Data Siswa
+  </button>
+</header>
     <div class="kontrol">
       <input id="cari" type="search" placeholder="Cari nama atau NIS" aria-label="Cari nama atau NIS">
       <select id="filterKelas" aria-label="Filter kelas">
@@ -145,6 +150,67 @@
     <p id="jumlah" class="jumlah" aria-live="polite"></p>
     <main id="daftar" class="daftar"></main>
   </div>
+  <!-- FORM TAMBAH DATA SISWA -->
+<div class="modal" id="modalTambah">
+  <div class="modal-box">
+
+    <h2>Tambah Data Siswa</h2>
+    <p>Masukkan biodata siswa baru.</p>
+
+    <form id="formTambah">
+
+      <div class="form-grup">
+        <label>Nama Lengkap *</label>
+        <input type="text" id="inputNama" required>
+      </div>
+
+      <div class="form-grup">
+        <label>NIS *</label>
+        <input type="text" id="inputNis" required>
+      </div>
+
+      <div class="form-grup">
+        <label>Kelas *</label>
+        <input type="text" id="inputKelas"
+          placeholder="Contoh: XI TKJ 3" required>
+      </div>
+
+      <div class="form-grup">
+        <label>Jenis Kelamin *</label>
+        <select id="inputGender" required>
+          <option value="">Pilih jenis kelamin</option>
+          <option value="perempuan">Perempuan</option>
+          <option value="laki-laki">Laki-laki</option>
+        </select>
+      </div>
+
+      <div class="form-grup">
+        <label>Tanggal Lahir</label>
+        <input type="date" id="inputTanggal">
+      </div>
+
+      <div class="form-grup">
+        <label>Alamat</label>
+        <textarea id="inputAlamat" rows="2"></textarea>
+      </div>
+
+      <div class="form-grup">
+        <label>Link Foto (opsional)</label>
+        <input type="url" id="inputFoto"
+          placeholder="https://...">
+      </div>
+
+      <div class="form-tombol">
+        <button type="button" class="btn-batal"
+          onclick="tutupForm()">Batal</button>
+
+        <button type="submit" class="btn-simpan"
+          id="btnSimpan">Simpan Data</button>
+      </div>
+
+    </form>
+  </div>
+</div>
 
   <!-- Library Supabase dari CDN (versi dikunci supaya tidak berubah tiba-tiba) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
