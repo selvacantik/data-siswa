@@ -120,6 +120,115 @@
     }
     .pesan.galat { color: #b42318; }
     @media (prefers-color-scheme: dark) { .pesan.galat { color: #ff8b80; } }
+    /* TOMBOL TAMBAH DATA */
+.kepala {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.btn-tambah {
+  background: var(--aksen);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 17px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-tambah:hover {
+  opacity: 0.85;
+}
+
+/* MODAL FORM TAMBAH SISWA */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 999;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+
+.modal-box {
+  background: var(--kartu);
+  color: var(--teks);
+  width: 100%;
+  max-width: 450px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: 16px;
+}
+
+.modal-box h2 {
+  margin-top: 0;
+}
+
+.form-grup {
+  margin-bottom: 14px;
+}
+
+.form-grup label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.form-grup input,
+.form-grup select,
+.form-grup textarea {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid var(--garis);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--teks);
+  font: inherit;
+}
+
+.form-tombol {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.form-tombol button {
+  flex: 1;
+  padding: 11px;
+  border: none;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-simpan {
+  background: var(--aksen);
+  color: white;
+}
+
+.btn-batal {
+  background: var(--garis);
+  color: var(--teks);
+}
+
+@media(max-width: 500px) {
+  .kepala {
+    align-items: flex-start;
+  }
+
+  .btn-tambah {
+    width: 100%;
+  }
+}
   </style>
 </head>
 
@@ -252,6 +361,80 @@
 
     // Tempat menyimpan seluruh data siswa setelah diambil
     let semuaSiswa = [];
+    // ======================================
+// FORM TAMBAH DATA SISWA
+// ======================================
+
+const modalTambah = document.getElementById("modalTambah");
+const formTambah = document.getElementById("formTambah");
+
+function bukaForm() {
+  modalTambah.style.display = "flex";
+}
+
+function tutupForm() {
+  modalTambah.style.display = "none";
+  formTambah.reset();
+}
+
+// Klik area luar formulir untuk menutup
+modalTambah.addEventListener("click", function(e) {
+  if (e.target === modalTambah) {
+    tutupForm();
+  }
+});
+
+// ======================================
+// SIMPAN DATA KE SUPABASE
+// ======================================
+
+formTambah.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const tombol = document.getElementById("btnSimpan");
+
+  const dataBaru = {
+    nama: document.getElementById("inputNama").value.trim(),
+    nis: document.getElementById("inputNis").value.trim(),
+    kelas: document.getElementById("inputKelas").value.trim(),
+    jenis_kelamin: document.getElementById("inputGender").value,
+    tanggal_lahir: document.getElementById("inputTanggal").value || null,
+    alamat: document.getElementById("inputAlamat").value.trim() || null,
+    foto_url: document.getElementById("inputFoto").value.trim() || null
+  };
+
+  if (!dataBaru.nama || !dataBaru.nis ||
+      !dataBaru.kelas || !dataBaru.jenis_kelamin) {
+    alert("Lengkapi data wajib terlebih dahulu!");
+    return;
+  }
+
+  tombol.disabled = true;
+  tombol.textContent = "Menyimpan...";
+
+  try {
+    const { error } = await db
+      .from("siswa")
+      .insert([dataBaru]);
+
+    if (error) throw error;
+
+    alert("Data siswa berhasil ditambahkan!");
+
+    tutupForm();
+
+    // Ambil ulang data dari Supabase
+    await muatData();
+
+  } catch (error) {
+    console.error(error);
+    alert("Gagal menambahkan data: " + error.message);
+
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = "Simpan Data";
+  }
+});
 
     // ---------- LANGKAH 3: AMBIL DATA ----------
     async function muatData() {
