@@ -1,596 +1,516 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Biodata Siswa</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Data Sekolah</title>
 
-  <!-- Font Google (boleh dihapus; kalau gagal dimuat, browser pakai font sistem) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <!-- ==========================================================
-       BAGIAN 1: CSS (TAMPILAN)
-       CSS mengatur warna, ukuran, dan tata letak halaman.
-       Warna ditaruh di "variabel" (--nama) supaya mudah diganti
-       dan mendukung mode gelap.
-       ========================================================== -->
-  <style>
-    :root {
-      --bg: #eef2f7;
-      --kartu: #ffffff;
-      --teks: #14213d;
-      --teks-redup: #5b667a;
-      --garis: #d6dde8;
-      --aksen: #1d4ed8;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0e1522;
-        --kartu: #172033;
-        --teks: #e8edf6;
-        --teks-redup: #98a4ba;
-        --garis: #2a3650;
-        --aksen: #6c9bff;
-      }
-    }
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+}
 
-    * { box-sizing: border-box; }
+body {
+  background: #fff5fa;
+  color: #403344;
+}
 
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--teks);
-      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-      line-height: 1.5;
-    }
+header {
+  background: linear-gradient(120deg,#e879b2,#f6c76b);
+  padding: 28px 7%;
+  color: white;
+}
 
-    .wadah { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+header h1 {
+  font-size: 27px;
+  margin-bottom: 8px;
+}
 
-    header h1 { margin: 0 0 4px; font-size: 1.75rem; font-weight: 800; }
-    header p  { margin: 0; color: var(--teks-redup); }
+header p {
+  font-size: 14px;
+}
 
-    /* Kolom pencarian dan filter */
-    .kontrol { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0 8px; }
-    .kontrol input, .kontrol select {
-      font: inherit;
-      color: var(--teks);
-      background: var(--kartu);
-      border: 1px solid var(--garis);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .kontrol input  { flex: 1 1 220px; }
-    .kontrol select { flex: 0 1 160px; }
-    .kontrol input:focus-visible, .kontrol select:focus-visible {
-      outline: 2px solid var(--aksen);
-      outline-offset: 1px;
-    }
+.container {
+  max-width: 1150px;
+  margin: 28px auto;
+  padding: 0 18px;
+}
 
-    .jumlah { color: var(--teks-redup); font-size: 0.9rem; margin: 0 0 16px; }
-
-    /* Susunan kartu: otomatis menyesuaikan lebar layar (HP = 1 kolom) */
-    .daftar {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 16px;
-    }
-
-    /* Kartu dibuat mirip kartu pelajar: pita warna di atas, foto bulat menimpa pita */
-    .kartu {
-      background: var(--kartu);
-      border: 1px solid var(--garis);
-      border-radius: 14px;
-      overflow: hidden;
-    }
-    .pita { height: 56px; background: hsl(var(--hue) 65% 45%); }
-    .isi  { padding: 0 16px 16px; text-align: center; }
-
-    .foto {
-      width: 76px; height: 76px;
-      margin: -38px auto 8px;
-      border-radius: 50%;
-      border: 4px solid var(--kartu);
-      background: hsl(var(--hue) 55% 88%);
-      color: hsl(var(--hue) 65% 28%);
-      display: grid; place-items: center;
-      font-weight: 800; font-size: 1.5rem;
-      overflow: hidden;
-    }
-    .foto img { width: 100%; height: 100%; object-fit: cover; }
-
-    .nama { margin: 0; font-size: 1.05rem; font-weight: 800; }
-    .nis  { margin: 0 0 12px; color: var(--teks-redup); font-size: 0.85rem; }
-
-    .rincian { margin: 0; text-align: left; font-size: 0.9rem; }
-    .rincian div {
-      display: flex; justify-content: space-between; gap: 12px;
-      padding: 6px 0; border-top: 1px solid var(--garis);
-    }
-    .rincian dt { color: var(--teks-redup); }
-    .rincian dd { margin: 0; font-weight: 600; text-align: right; }
-
-    /* Pesan status: memuat, kosong, galat */
-    .pesan {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 40px 16px;
-      color: var(--teks-redup);
-    }
-    .pesan.galat { color: #b42318; }
-    @media (prefers-color-scheme: dark) { .pesan.galat { color: #ff8b80; } }
-    /* TOMBOL TAMBAH DATA */
-.kepala {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
   gap: 15px;
+  margin-bottom: 25px;
+}
+
+.stat {
+  background: white;
+  border-radius: 15px;
+  padding: 22px;
+  box-shadow: 0 4px 15px #e8d9e2;
+}
+
+.stat p {
+  color: #887687;
+  margin-bottom: 10px;
+}
+
+.stat h2 {
+  color: #d45c9c;
+  font-size: 28px;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
   flex-wrap: wrap;
 }
 
-.btn-tambah {
-  background: var(--aksen);
-  color: white;
+.tabs button,
+.add-btn {
   border: none;
   border-radius: 10px;
-  padding: 11px 17px;
-  font: inherit;
-  font-weight: 600;
+  padding: 12px 20px;
   cursor: pointer;
+  font-weight: bold;
 }
 
-.btn-tambah:hover {
-  opacity: 0.85;
+.tabs button {
+  background: white;
+  color: #a24e80;
 }
 
-/* MODAL FORM TAMBAH SISWA */
+.tabs button.active {
+  background: #df75ac;
+  color: white;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+input, select {
+  padding: 12px;
+  border: 1px solid #ead5e1;
+  border-radius: 9px;
+  outline: none;
+  background: white;
+  min-width: 0;
+}
+
+#search {
+  flex: 1;
+  min-width: 180px;
+}
+
+.add-btn {
+  background: #e779b2;
+  color: white;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(230px,1fr));
+  gap: 18px;
+}
+
+.person-card {
+  background: white;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px #e9dce5;
+  padding-bottom: 18px;
+}
+
+.ribbon {
+  height: 13px;
+  background: linear-gradient(90deg,#e879b2,#f7cf73);
+}
+
+.person-card img {
+  width: 95px;
+  height: 95px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  margin: 20px auto 12px;
+  border: 4px solid #f8dce9;
+  background: #fff0f7;
+}
+
+.person-card h3 {
+  text-align: center;
+  color: #c75b96;
+  margin-bottom: 12px;
+}
+
+.detail {
+  padding: 0 20px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: #665b68;
+}
+
+.detail b {
+  color: #493d4a;
+}
+
+.empty {
+  text-align: center;
+  padding: 45px 10px;
+  color: #9b8292;
+  grid-column: 1/-1;
+}
+
 .modal {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.55);
-  z-index: 999;
+  background: #0008;
+  z-index: 10;
   justify-content: center;
   align-items: center;
-  padding: 16px;
+  padding: 15px;
 }
 
 .modal-box {
-  background: var(--kartu);
-  color: var(--teks);
+  background: white;
+  padding: 25px;
+  border-radius: 18px;
   width: 100%;
-  max-width: 450px;
+  max-width: 430px;
   max-height: 90vh;
   overflow-y: auto;
-  padding: 24px;
-  border-radius: 16px;
 }
 
 .modal-box h2 {
-  margin-top: 0;
+  color: #c75b96;
+  margin-bottom: 18px;
 }
 
-.form-grup {
-  margin-bottom: 14px;
-}
-
-.form-grup label {
+.modal-box input,
+.modal-box select {
   display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.form-grup input,
-.form-grup select,
-.form-grup textarea {
   width: 100%;
-  padding: 11px;
-  border: 1px solid var(--garis);
-  border-radius: 9px;
-  background: var(--bg);
-  color: var(--teks);
-  font: inherit;
+  margin-bottom: 12px;
 }
 
-.form-tombol {
+.modal-actions {
   display: flex;
   gap: 10px;
-  margin-top: 20px;
 }
 
-.form-tombol button {
+.modal-actions button {
   flex: 1;
-  padding: 11px;
-  border: none;
-  border-radius: 9px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.btn-simpan {
-  background: var(--aksen);
-  color: white;
+.cancel-btn {
+  background: #eee;
+  color: #555;
 }
 
-.btn-batal {
-  background: var(--garis);
-  color: var(--teks);
+#message {
+  margin: 12px 0;
+  font-size: 13px;
+  color: #a34b7e;
 }
 
-@media(max-width: 500px) {
-  .kepala {
-    align-items: flex-start;
-  }
-
-  .btn-tambah {
-    width: 100%;
-  }
+@media(max-width:500px) {
+  header h1 {font-size:22px;}
+  .stats {grid-template-columns:1fr 1fr;}
 }
-  </style>
+</style>
 </head>
 
 <body>
-  <!-- ==========================================================
-       BAGIAN 2: HTML (KERANGKA HALAMAN)
-       Hanya berisi kerangka kosong. Kartu siswa akan diisi
-       oleh JavaScript setelah data diambil dari Supabase.
-       ========================================================== -->
-  <div class="wadah">
-<header class="kepala">
-  <div>
-    <h1>Biodata Siswa</h1>
-    <p>Cari siswa berdasarkan nama atau NIS.</p>
-  </div>
 
-  <button type="button" class="btn-tambah" id="btnBukaForm">
-  + Tambah Data Siswa
-</button>
+<header>
+  <h1>📚 Sistem Data Sekolah</h1>
+  <p>Website pengelolaan data siswa dan guru</p>
 </header>
-    <div class="kontrol">
-      <input id="cari" type="search" placeholder="Cari nama atau NIS" aria-label="Cari nama atau NIS">
-      <select id="filterKelas" aria-label="Filter kelas">
-        <option value="">Semua kelas</option>
-      </select>
+
+<div class="container">
+
+  <div class="stats">
+    <div class="stat">
+      <p>Jumlah Siswa</p>
+      <h2 id="totalSiswa">0</h2>
     </div>
-
-    <p id="jumlah" class="jumlah" aria-live="polite"></p>
-    <main id="daftar" class="daftar"></main>
+    <div class="stat">
+      <p>Jumlah Guru</p>
+      <h2 id="totalGuru">0</h2>
+    </div>
   </div>
-  <!-- FORM TAMBAH DATA SISWA -->
-<div class="modal" id="modalTambah">
+
+  <div class="tabs">
+    <button id="tabSiswa" class="active" onclick="gantiTab('siswa')">
+      Data Siswa
+    </button>
+    <button id="tabGuru" onclick="gantiTab('guru')">
+      Data Guru
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <input id="search" placeholder="Cari nama atau nomor identitas..." oninput="tampilkanData()">
+    <button class="add-btn" onclick="bukaForm()">+ Tambah Data</button>
+  </div>
+
+  <div id="cards" class="cards">
+    <div class="empty">Memuat data...</div>
+  </div>
+
+  <p id="message"></p>
+</div>
+
+<div class="modal" id="modal">
   <div class="modal-box">
+    <h2 id="judulForm">Tambah Data Siswa</h2>
 
-    <h2>Tambah Data Siswa</h2>
-    <p>Masukkan biodata siswa baru.</p>
+    <form id="dataForm">
+      <input id="nomor" required placeholder="NIS">
+      <input id="nama" required placeholder="Nama lengkap">
 
-    <form id="formTambah">
-
-      <div class="form-grup">
-        <label>Nama Lengkap *</label>
-        <input type="text" id="inputNama" required>
+      <div id="kelasWrap">
+        <input id="kelas" placeholder="Kelas">
       </div>
 
-      <div class="form-grup">
-        <label>NIS *</label>
-        <input type="text" id="inputNis" required>
+      <div id="mapelWrap" style="display:none">
+        <input id="mapel" placeholder="Mata pelajaran">
       </div>
 
-      <div class="form-grup">
-        <label>Kelas *</label>
-        <input type="text" id="inputKelas"
-          placeholder="Contoh: XI TKJ 3" required>
+      <select id="gender">
+        <option value="">Jenis kelamin</option>
+        <option value="Laki-laki">Laki-laki</option>
+        <option value="Perempuan">Perempuan</option>
+      </select>
+
+      <div id="tanggalWrap">
+        <input type="date" id="tanggal">
       </div>
 
-      <div class="form-grup">
-        <label>Jenis Kelamin *</label>
-        <select id="inputGender" required>
-          <option value="">Pilih jenis kelamin</option>
-          <option value="perempuan">Perempuan</option>
-          <option value="laki-laki">Laki-laki</option>
-        </select>
+      <div id="alamatWrap">
+        <input id="alamat" placeholder="Alamat">
       </div>
 
-      <div class="form-grup">
-        <label>Tanggal Lahir</label>
-        <input type="date" id="inputTanggal">
+      <input id="foto" placeholder="URL foto (opsional)">
+
+      <div class="modal-actions">
+        <button type="button" class="add-btn cancel-btn" onclick="tutupForm()">Batal</button>
+        <button type="submit" class="add-btn" id="simpanBtn">Simpan</button>
       </div>
-
-      <div class="form-grup">
-        <label>Alamat</label>
-        <textarea id="inputAlamat" rows="2"></textarea>
-      </div>
-
-      <div class="form-grup">
-        <label>Link Foto (opsional)</label>
-        <input type="url" id="inputFoto"
-          placeholder="https://...">
-      </div>
-
-      <div class="form-tombol">
-        <button type="button" class="btn-batal"
-          onclick="tutupForm()">Batal</button>
-
-        <button type="submit" class="btn-simpan"
-          id="btnSimpan">Simpan Data</button>
-      </div>
-
     </form>
   </div>
 </div>
 
-  <!-- Library Supabase dari CDN (versi dikunci supaya tidak berubah tiba-tiba) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL =
+"https://bmuoiayxcmttzvygwtit.supabase.co";
 
-  <!-- ==========================================================
-       BAGIAN 3: JAVASCRIPT (LOGIKA)
-       Alurnya:
-         1. Hubungkan ke Supabase
-         2. Ambil data siswa
-         3. Gambar kartu di halaman
-         4. Perbarui kartu saat pengunjung mencari / memfilter
-       ========================================================== -->
-  <script>
-    // ---------- LANGKAH 1: PENGATURAN ----------
-    // Ganti dua nilai ini dengan milik projectmu
-    // (Supabase > Settings > API > Project URL dan anon key).
-    // Anon key AMAN ditaruh di sini karena yang melindungi data
-    // adalah aturan RLS di Supabase, bukan kerahasiaan key ini.
-    // JANGAN PERNAH menaruh "service_role key" di file ini.
-    const SUPABASE_URL = "https://bmuoiayxcmttzvygwtit.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_Ba4093DI6u1OeuJeRLdD4g_0rUITuZN";
+const SUPABASE_KEY =
+"sb_publishable_Ba4093DI6u1OeuJeRLdD4g_0rUITuZN";
 
-    // Pilih data pribadi mana yang boleh tampil di website publik.
-    // true = tampil, false = disembunyikan.
-    const TAMPILKAN = {
-      jenisKelamin: true,
-      tanggalLahir: false,
-      alamat: false
-    };
-
-    // ---------- LANGKAH 2: HUBUNGKAN KE SUPABASE ----------
-    const db = supabase.createClient(
-  https://bmuoiayxcmttzvygwtit.supabase.co,
-  sb_publishable_Ba4093DI6u1OeuJeRLdD4g_0rUITuZN
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
 );
-    // Ambil elemen HTML yang akan kita isi / baca
-    const elDaftar = document.getElementById("daftar");
-    const elJumlah = document.getElementById("jumlah");
-    const elCari = document.getElementById("cari");
-    const elKelas = document.getElementById("filterKelas");
 
-    // Tempat menyimpan seluruh data siswa setelah diambil
-    let semuaSiswa = [];
-    // ======================================
-// FORM TAMBAH DATA SISWA
-// ======================================
+let tabAktif = "siswa";
+let dataSiswa = [];
+let dataGuru = [];
 
-const modalTambah = document.getElementById("modalTambah");
-const formTambah = document.getElementById("formTambah");
+async function muatData() {
+  const cards = document.getElementById("cards");
+  cards.innerHTML = '<div class="empty">Memuat data...</div>';
 
-function bukaForm() {
-  modalTambah.style.display = "flex";
-}
+  const [siswaResult, guruResult] = await Promise.all([
+    db.from("siswa").select("*").order("id", {ascending:false}),
+    db.from("guru").select("*").order("id", {ascending:false})
+  ]);
 
-function tutupForm() {
-  modalTambah.style.display = "none";
-  formTambah.reset();
-}
-
-// Klik area luar formulir untuk menutup
-modalTambah.addEventListener("click", function(e) {
-  if (e.target === modalTambah) {
-    tutupForm();
-  }
-});
-
-// ======================================
-// SIMPAN DATA KE SUPABASE
-// ======================================
-
-formTambah.addEventListener("submit", async function(e) {
-  e.preventDefault();
-
-  const tombol = document.getElementById("btnSimpan");
-
-  const dataBaru = {
-    nama: document.getElementById("inputNama").value.trim(),
-    nis: document.getElementById("inputNis").value.trim(),
-    kelas: document.getElementById("inputKelas").value.trim(),
-    jenis_kelamin: document.getElementById("inputGender").value,
-    tanggal_lahir: document.getElementById("inputTanggal").value || null,
-    alamat: document.getElementById("inputAlamat").value.trim() || null,
-    foto_url: document.getElementById("inputFoto").value.trim() || null
-  };
-
-  if (!dataBaru.nama || !dataBaru.nis ||
-      !dataBaru.kelas || !dataBaru.jenis_kelamin) {
-    alert("Lengkapi data wajib terlebih dahulu!");
+  if (siswaResult.error || guruResult.error) {
+    const err = siswaResult.error || guruResult.error;
+    cards.innerHTML = '<div class="empty">Gagal memuat data.</div>';
+    document.getElementById("message").textContent =
+      "Kesalahan: " + err.message;
     return;
   }
 
-  tombol.disabled = true;
-  tombol.textContent = "Menyimpan...";
+  dataSiswa = siswaResult.data || [];
+  dataGuru = guruResult.data || [];
 
-  try {
-    const { error } = await db
-      .from("siswa")
-      .insert([dataBaru]);
+  document.getElementById("totalSiswa").textContent = dataSiswa.length;
+  document.getElementById("totalGuru").textContent = dataGuru.length;
 
-    if (error) throw error;
+  tampilkanData();
+}
 
-    alert("Data siswa berhasil ditambahkan!");
+function gantiTab(tab) {
+  tabAktif = tab;
 
-    tutupForm();
+  document.getElementById("tabSiswa").classList.toggle(
+    "active", tab === "siswa"
+  );
 
-    // Ambil ulang data dari Supabase
-    await muatData();
+  document.getElementById("tabGuru").classList.toggle(
+    "active", tab === "guru"
+  );
 
-  } catch (error) {
-    console.error(error);
-    alert("Gagal menambahkan data: " + error.message);
+  document.getElementById("nomor").placeholder =
+    tab === "siswa" ? "NIS" : "NIP";
 
-  } finally {
-    tombol.disabled = false;
-    tombol.textContent = "Simpan Data";
+  document.getElementById("kelasWrap").style.display =
+    tab === "siswa" ? "block" : "none";
+
+  document.getElementById("mapelWrap").style.display =
+    tab === "guru" ? "block" : "none";
+
+  document.getElementById("tanggalWrap").style.display =
+    tab === "siswa" ? "block" : "none";
+
+  document.getElementById("alamatWrap").style.display =
+    tab === "siswa" ? "block" : "none";
+
+  document.getElementById("judulForm").textContent =
+    tab === "siswa" ? "Tambah Data Siswa" : "Tambah Data Guru";
+
+  document.getElementById("search").value = "";
+
+  tampilkanData();
+}
+
+function tampilkanData() {
+  const cards = document.getElementById("cards");
+  const keyword = document.getElementById("search").value.toLowerCase();
+
+  const data = tabAktif === "siswa" ? dataSiswa : dataGuru;
+
+  const hasil = data.filter(item => {
+    const nomor = tabAktif === "siswa" ? item.nis : item.nip;
+    return (
+      (item.nama || "").toLowerCase().includes(keyword) ||
+      (nomor || "").toLowerCase().includes(keyword)
+    );
+  });
+
+  if (!hasil.length) {
+    cards.innerHTML = '<div class="empty">Belum ada data yang ditemukan.</div>';
+    return;
   }
+
+  cards.innerHTML = hasil.map(item => {
+    const nomor = tabAktif === "siswa" ? item.nis : item.nip;
+
+    const detail = tabAktif === "siswa"
+      ? `
+        <div><b>NIS:</b> ${aman(nomor)}</div>
+        <div><b>Kelas:</b> ${aman(item.kelas)}</div>
+        <div><b>Jenis Kelamin:</b> ${aman(item.jenis_kelamin)}</div>
+        <div><b>Tanggal Lahir:</b> ${aman(item.tanggal_lahir)}</div>
+        <div><b>Alamat:</b> ${aman(item.alamat)}</div>
+      `
+      : `
+        <div><b>NIP:</b> ${aman(nomor)}</div>
+        <div><b>Mata Pelajaran:</b> ${aman(item.mata_pelajaran)}</div>
+        <div><b>Jenis Kelamin:</b> ${aman(item.jenis_kelamin)}</div>
+      `;
+
+    const foto = item.foto_url || "";
+
+    return `
+      <div class="person-card">
+        <div class="ribbon"></div>
+        <img src="${aman(foto)}"
+          onerror="this.onerror=null;this.src='https://placehold.co/120x120/fce7f3/c75b96?text=Foto'"
+          alt="Foto profil">
+        <h3>${aman(item.nama)}</h3>
+        <div class="detail">${detail}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function aman(value) {
+  return String(value ?? "-").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function bukaForm() {
+  document.getElementById("dataForm").reset();
+  document.getElementById("modal").style.display = "flex";
+}
+
+function tutupForm() {
+  document.getElementById("modal").style.display = "none";
+}
+
+document.getElementById("dataForm").addEventListener("submit",
+async function(event) {
+  event.preventDefault();
+
+  const btn = document.getElementById("simpanBtn");
+  const msg = document.getElementById("message");
+
+  btn.disabled = true;
+  btn.textContent = "Menyimpan...";
+  msg.textContent = "";
+
+  let record;
+
+  if (tabAktif === "siswa") {
+    record = {
+      nis: document.getElementById("nomor").value.trim(),
+      nama: document.getElementById("nama").value.trim(),
+      kelas: document.getElementById("kelas").value.trim(),
+      jenis_kelamin: document.getElementById("gender").value,
+      tanggal_lahir: document.getElementById("tanggal").value || null,
+      alamat: document.getElementById("alamat").value.trim(),
+      foto_url: document.getElementById("foto").value.trim() || null
+    };
+  } else {
+    record = {
+      nip: document.getElementById("nomor").value.trim(),
+      nama: document.getElementById("nama").value.trim(),
+      mata_pelajaran: document.getElementById("mapel").value.trim(),
+      jenis_kelamin: document.getElementById("gender").value,
+      foto_url: document.getElementById("foto").value.trim() || null
+    };
+  }
+
+  const table = tabAktif === "siswa" ? "siswa" : "guru";
+
+  const { error } = await db.from(table).insert([record]);
+
+  btn.disabled = false;
+  btn.textContent = "Simpan";
+
+  if (error) {
+    msg.textContent = "Gagal menyimpan: " + error.message;
+    return;
+  }
+
+  msg.textContent = "Data berhasil ditambahkan!";
+  tutupForm();
+  await muatData();
 });
 
-    // ---------- LANGKAH 3: AMBIL DATA ----------
-    async function muatData() {
-      tampilkanPesan("Memuat data siswa...");
+muatData();
+</script>
 
-      // Sama artinya dengan SQL:
-      // SELECT nis, nama, ... FROM siswa ORDER BY nama
-      const { data, error } = await db
-        .from("siswa")
-        .select("nis, nama, kelas, jenis_kelamin, tanggal_lahir, alamat, foto_url")
-        .order("nama");
-
-      if (error) {
-        console.error(error);
-        tampilkanPesan(
-          "Data tidak bisa dimuat. Periksa URL dan anon key, nama tabel, serta policy RLS di Supabase.",
-          true
-        );
-        return;
-      }
-
-      semuaSiswa = data;
-      isiPilihanKelas();
-      tampilkanSiswa();
-    }
-
-    // ---------- LANGKAH 4: TAMPILKAN KARTU ----------
-    function tampilkanSiswa() {
-      const kataKunci = elCari.value.trim().toLowerCase();
-      const kelasDipilih = elKelas.value;
-
-      // filter() menyaring data sesuai pencarian dan kelas
-      const hasil = semuaSiswa.filter((s) => {
-        const cocokKelas = !kelasDipilih || s.kelas === kelasDipilih;
-        const cocokCari =
-          !kataKunci ||
-          s.nama.toLowerCase().includes(kataKunci) ||
-          s.nis.toLowerCase().includes(kataKunci);
-        return cocokKelas && cocokCari;
-      });
-
-      elJumlah.textContent = hasil.length + " dari " + semuaSiswa.length + " siswa";
-      elDaftar.replaceChildren(); // kosongkan daftar lama
-
-      if (hasil.length === 0) {
-        tampilkanPesan(
-          semuaSiswa.length === 0
-            ? "Belum ada data siswa. Tambahkan data lewat Table Editor di Supabase."
-            : "Tidak ada siswa yang cocok. Coba kata kunci atau kelas lain."
-        );
-        return;
-      }
-
-      hasil.forEach((s) => elDaftar.appendChild(buatKartu(s)));
-    }
-
-    // Membuat satu kartu dari satu baris data siswa.
-    // Kita pakai textContent (bukan innerHTML) supaya teks dari database
-    // tidak bisa menyisipkan kode berbahaya (serangan XSS).
-    function buatKartu(s) {
-      const kartu = el("article", "kartu");
-      kartu.style.setProperty("--hue", warnaKelas(s.kelas));
-
-      kartu.appendChild(el("div", "pita"));
-
-      const isi = el("div", "isi");
-
-      // Foto: pakai foto_url kalau ada, kalau tidak ada tampilkan inisial nama
-      const foto = el("div", "foto");
-      if (s.foto_url) {
-        const gambar = document.createElement("img");
-        gambar.src = s.foto_url;
-        gambar.alt = "Foto " + s.nama;
-        gambar.loading = "lazy";
-        gambar.onerror = () => foto.replaceChildren(document.createTextNode(inisial(s.nama)));
-        foto.appendChild(gambar);
-      } else {
-        foto.textContent = inisial(s.nama);
-      }
-      isi.appendChild(foto);
-
-      isi.appendChild(el("h2", "nama", s.nama));
-      isi.appendChild(el("p", "nis", "NIS " + s.nis));
-
-      // Daftar rincian (hanya baris yang ada isinya dan diizinkan tampil)
-      const rincian = el("dl", "rincian");
-      tambahBaris(rincian, "Kelas", s.kelas);
-      if (TAMPILKAN.jenisKelamin) tambahBaris(rincian, "Jenis kelamin", s.jenis_kelamin);
-      if (TAMPILKAN.tanggalLahir) tambahBaris(rincian, "Tanggal lahir", formatTanggal(s.tanggal_lahir));
-      if (TAMPILKAN.alamat) tambahBaris(rincian, "Alamat", s.alamat);
-      isi.appendChild(rincian);
-
-      kartu.appendChild(isi);
-      return kartu;
-    }
-
-    // ---------- FUNGSI BANTU ----------
-    // Membuat elemen HTML dengan kelas dan teks (singkat dan rapi)
-    function el(tag, kelas, teks) {
-      const e = document.createElement(tag);
-      if (kelas) e.className = kelas;
-      if (teks) e.textContent = teks;
-      return e;
-    }
-
-    function tambahBaris(dl, label, nilai) {
-      if (!nilai) return; // lewati kalau datanya kosong
-      const baris = el("div");
-      baris.appendChild(el("dt", "", label));
-      baris.appendChild(el("dd", "", nilai));
-      dl.appendChild(baris);
-    }
-
-    // "Budi Santoso" -> "BS"
-    function inisial(nama) {
-      return nama.split(" ").filter(Boolean).slice(0, 2)
-        .map((k) => k[0].toUpperCase()).join("");
-    }
-
-    // Setiap kelas mendapat warna sendiri secara otomatis dari namanya
-    function warnaKelas(kelas) {
-      let total = 0;
-      for (const huruf of kelas || "") total += huruf.charCodeAt(0);
-      return (total * 47) % 360;
-    }
-
-    // "2010-05-17" -> "17 Mei 2010"
-    function formatTanggal(teks) {
-      if (!teks) return "";
-      return new Date(teks + "T00:00:00").toLocaleDateString("id-ID", {
-        day: "numeric", month: "long", year: "numeric"
-      });
-    }
-
-    function tampilkanPesan(teks, galat) {
-      elDaftar.replaceChildren(el("p", "pesan" + (galat ? " galat" : ""), teks));
-    }
-
-    // Isi pilihan filter kelas dari data yang ada (tanpa duplikat)
-    function isiPilihanKelas() {
-      const daftarKelas = [...new Set(semuaSiswa.map((s) => s.kelas).filter(Boolean))].sort();
-      daftarKelas.forEach((k) => {
-        const opsi = el("option", "", k);
-        opsi.value = k;
-        elKelas.appendChild(opsi);
-      });
-    }
-
-    // ---------- JALANKAN ----------
-    // Setiap kali pengunjung mengetik atau mengganti kelas, kartu diperbarui
-    elCari.addEventListener("input", tampilkanSiswa);
-    elKelas.addEventListener("change", tampilkanSiswa);
-
-    muatData();
-  </script>
 </body>
 </html>
